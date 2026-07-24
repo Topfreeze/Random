@@ -1,0 +1,142 @@
+-- Fake Loading Screen Script
+-- Usage: run via your executor's script execution
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- ===== CONFIG =====
+local TITLE_TEXT = "LOADING"
+local FAKE_STATUSES = {
+    "Initializing...",
+    "Fetching assets...",
+    "Bypassing checks...",
+    "Loading modules...",
+    "Injecting UI...",
+    "Almost done...",
+}
+local TOTAL_DURATION = 4 -- seconds, roughly how long the fake load takes
+-- ===================
+
+-- Cleanup any previous instance
+local existing = PlayerGui:FindFirstChild("FakeLoadingScreen")
+if existing then existing:Destroy() end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "FakeLoadingScreen"
+screenGui.ResetOnSpawn = false
+screenGui.IgnoreGuiInset = true
+screenGui.DisplayOrder = 999
+screenGui.Parent = PlayerGui
+
+local background = Instance.new("Frame")
+background.Size = UDim2.new(1, 0, 1, 0)
+background.BackgroundColor3 = Color3.fromRGB(10, 10, 10)
+background.BorderSizePixel = 0
+background.Parent = screenGui
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(0, 400, 0, 50)
+title.Position = UDim2.new(0.5, -200, 0.4, -60)
+title.BackgroundTransparency = 1
+title.Text = TITLE_TEXT
+title.TextColor3 = Color3.fromRGB(255, 255, 255)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 32
+title.Parent = background
+
+local barBack = Instance.new("Frame")
+barBack.Size = UDim2.new(0, 400, 0, 8)
+barBack.Position = UDim2.new(0.5, -200, 0.4, 0)
+barBack.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+barBack.BorderSizePixel = 0
+barBack.Parent = background
+
+local barBackCorner = Instance.new("UICorner")
+barBackCorner.CornerRadius = UDim.new(1, 0)
+barBackCorner.Parent = barBack
+
+local barFill = Instance.new("Frame")
+barFill.Size = UDim2.new(0, 0, 1, 0)
+barFill.BackgroundColor3 = Color3.fromRGB(0, 170, 255)
+barFill.BorderSizePixel = 0
+barFill.Parent = barBack
+
+local barFillCorner = Instance.new("UICorner")
+barFillCorner.CornerRadius = UDim.new(1, 0)
+barFillCorner.Parent = barFill
+
+local percentLabel = Instance.new("TextLabel")
+percentLabel.Size = UDim2.new(0, 400, 0, 20)
+percentLabel.Position = UDim2.new(0.5, -200, 0.4, 15)
+percentLabel.BackgroundTransparency = 1
+percentLabel.Text = "0%"
+percentLabel.TextColor3 = Color3.fromRGB(200, 200, 200)
+percentLabel.Font = Enum.Font.Gotham
+percentLabel.TextSize = 14
+percentLabel.Parent = background
+
+local statusLabel = Instance.new("TextLabel")
+statusLabel.Size = UDim2.new(0, 400, 0, 20)
+statusLabel.Position = UDim2.new(0.5, -200, 0.4, 40)
+statusLabel.BackgroundTransparency = 1
+statusLabel.Text = FAKE_STATUSES[1]
+statusLabel.TextColor3 = Color3.fromRGB(150, 150, 150)
+statusLabel.Font = Enum.Font.Gotham
+statusLabel.TextSize = 14
+statusLabel.Parent = background
+
+-- Animate progress
+task.spawn(function()
+    local steps = #FAKE_STATUSES
+    local stepDuration = TOTAL_DURATION / steps
+
+    for i = 1, steps do
+        statusLabel.Text = FAKE_STATUSES[i]
+        local targetPercent = i / steps
+
+        local tween = TweenService:Create(
+            barFill,
+            TweenInfo.new(stepDuration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+            { Size = UDim2.new(targetPercent, 0, 1, 0) }
+        )
+        tween:Play()
+
+        -- Animate percent text alongside
+        local startPercent = (i - 1) / steps
+        local startTime = tick()
+        while tick() - startTime < stepDuration do
+            local alpha = (tick() - startTime) / stepDuration
+            local current = math.floor((startPercent + (targetPercent - startPercent) * alpha) * 100)
+            percentLabel.Text = current .. "%"
+            task.wait(0.03)
+        end
+    end
+
+    percentLabel.Text = "100%"
+    statusLabel.Text = "Complete!"
+    task.wait(0.5)
+
+    -- Fade out
+    local fadeOut = TweenService:Create(
+        background,
+        TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+        { BackgroundTransparency = 1 }
+    )
+    local titleFade = TweenService:Create(title, TweenInfo.new(0.6), { TextTransparency = 1 })
+    local percentFade = TweenService:Create(percentLabel, TweenInfo.new(0.6), { TextTransparency = 1 })
+    local statusFade = TweenService:Create(statusLabel, TweenInfo.new(0.6), { TextTransparency = 1 })
+    local barFade = TweenService:Create(barFill, TweenInfo.new(0.6), { BackgroundTransparency = 1 })
+    local barBackFade = TweenService:Create(barBack, TweenInfo.new(0.6), { BackgroundTransparency = 1 })
+
+    fadeOut:Play()
+    titleFade:Play()
+    percentFade:Play()
+    statusFade:Play()
+    barFade:Play()
+    barBackFade:Play()
+
+    task.wait(0.6)
+    screenGui:Destroy()
+end)
